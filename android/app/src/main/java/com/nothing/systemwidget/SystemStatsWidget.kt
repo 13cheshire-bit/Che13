@@ -11,6 +11,9 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.*
 import android.net.TrafficStats
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.HardwarePropertiesManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
@@ -156,15 +159,14 @@ class SystemStatsWidget : AppWidgetProvider() {
             editor.putLong(KEY_SAMPLE_AT, now)
 
             val cpuUsage = getCpuUsage(prefs, editor, fresh)
-            val memoryUsage = getMemoryUsage(context)
-            val batteryLevel = getBatteryLevel(context)
+            val memory = getMemoryInfo(context)
+            val memoryUsage = memory.first
             val networkSpeed = getNetworkSpeed(prefs, editor, fresh, elapsed)
 
             val views = RemoteViews(context.packageName, R.layout.widget_system_stats)
-            views.setTextViewText(R.id.cpu_usage_text, formatPercent(cpuUsage))
-            views.setTextViewText(R.id.memory_usage_text, formatPercent(memoryUsage))
-            views.setTextViewText(R.id.battery_level_text, formatPercent(batteryLevel))
-            views.setTextViewText(R.id.network_speed_text, networkSpeed?.let { formatSpeed(it) } ?: "--")
+            views.setTextViewText(R.id.cpu_usage_text, formatPercent(cpuUsage) + " · " + cpuDetail(context))
+            views.setTextViewText(R.id.memory_usage_text, String.format(java.util.Locale.US, "%d%% · %.1f/%.1f GB", memoryUsage, memory.second, memory.third))
+            views.setTextViewText(R.id.network_speed_text, getNetworkType(context) + " · " + (networkSpeed?.let { formatSpeed(it) } ?: "--"))
 
             val cpuHistory = pushHistory(prefs, editor, "cpu_history", cpuUsage?.toFloat())
             views.setImageViewBitmap(R.id.cpu_graph, drawGraph("cpu", cpuHistory, 100f, redLinePaint, redFillPaint, context))
@@ -172,8 +174,6 @@ class SystemStatsWidget : AppWidgetProvider() {
             val memHistory = pushHistory(prefs, editor, "mem_history", memoryUsage.toFloat())
             views.setImageViewBitmap(R.id.memory_graph, drawGraph("mem", memHistory, 100f, greenLinePaint, greenFillPaint, context))
 
-            val batHistory = pushHistory(prefs, editor, "bat_history", batteryLevel?.toFloat())
-            views.setImageViewBitmap(R.id.battery_graph, drawGraph("battery", batHistory, 100f, blueLinePaint, blueFillPaint, context))
 
             // Stores raw bytes/s; scale is derived from the visible window at draw time.
             val netHistory = pushHistory(prefs, editor, "net_history", networkSpeed)
@@ -203,25 +203,12 @@ class SystemStatsWidget : AppWidgetProvider() {
         private fun drawGraph(id: String, dataPoints: List<Float>, scale: Float, linePaint: Paint, fillPaint: Paint, context: Context): Bitmap {
             val width = 240
             val height = 96
+            // Fresh bitmap on every update: RemoteViews must not reuse a mutated bitmap.
             val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
-
-            val currentThemeHash = context.resources.configuration.uiMode
-            if (currentThemeHash != lastThemeHash || cachedGraphBgColor == null) {
-                cachedGraphBgColor = context.resources.getColor(R.color.widget_graph_background, context.theme)
-                cachedGridColor = context.resources.getColor(R.color.widget_grid, context.theme)
-                lastThemeHash = currentThemeHash
-            }
-
             bitmap.eraseColor(Color.TRANSPARENT)
 
             if (dataPoints.isEmpty()) return bitmap
-
-            gridPaint.color = cachedGridColor!!
-            for (i in 0..4) {
-                val y = height * i / 4f
-                canvas.drawLine(0f, y, width.toFloat(), y, gridPaint)
-            }
 
             val path = Path()
             val fillPath = Path()
@@ -350,19 +337,57 @@ class SystemStatsWidget : AppWidgetProvider() {
             null
         }
 
-        private fun getMemoryUsage(context: Context): Int {
-            val activityManager = context.getSystemService(ActivityManager::class.java)
-            val memoryInfo = ActivityManager.MemoryInfo()
-            activityManager.getMemoryInfo(memoryInfo)
-
-            val usedMemory = memoryInfo.totalMem - memoryInfo.availMem
-            return (usedMemory * 100.0 / memoryInfo.totalMem).roundToInt()
+        private fun getMemoryInfo(context: Context): Triple<Int, Double, Double> {
+            val manager = context.getSystemService(ActivityManager::class.java)
+            val info = ActivityManager.MemoryInfo()
+            manager.getMemoryInfo(info)
+            val total = info.totalMem.coerceAtLeast(1L)
+            val used = (total - info.availMem).coerceAtLeast(0L)
+            val gib = 1024.0 * 1024.0 * 1024.0
+            return Triple((used * 100.0 / total).roundToInt(), used / gib, total / gib)
         }
 
-        private fun getBatteryLevel(context: Context): Int? {
-            val batteryManager = context.getSystemService(BatteryManager::class.java)
-            return batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-                .takeIf { it in 0..100 }
+        private fun getNetworkType(context: Context): String {
+            return try {
+                val cm = context.getSystemService(ConnectivityManager::class.java)
+                val network = cm.activeNetwork ?: return "OFFLINE"
+                val caps = cm.getNetworkCapabilities(network) ?: return "NET"
+                when {
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> {
+                        val tm = context.getSystemService(android.telephony.TelephonyManager::class.java)
+                        @Suppress("DEPRECATION")
+                        when (tm.dataNetworkType) {
+                            android.telephony.TelephonyManager.NETWORK_TYPE_LTE -> "LTE"
+                            android.telephony.TelephonyManager.NETWORK_TYPE_NR -> "5G"
+                            else -> "MOBILE"
+                        }
+                    }
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ETH"
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "VPN"
+                    else -> "NET"
+                }
+            } catch (_: Exception) { "NET" }
+        }
+
+        // CPU frequency is a clock reading, not a measure of true utilisation.
+        private fun cpuDetail(context: Context): String {
+            val cpuDirs = File("/sys/devices/system/cpu")
+                .listFiles { file -> file.name.matches(Regex("cpu\\d+")) } ?: return "N/A"
+            val clocks = cpuDirs.mapNotNull { readLong(File(it, "cpufreq/scaling_cur_freq")) }
+                .filter { it > 0L }
+            val freq = if (clocks.isNotEmpty())
+                String.format(java.util.Locale.US, "%.2f GHz", clocks.average() / 1_000_000.0)
+                else "N/A"
+            val cores = Runtime.getRuntime().availableProcessors()
+            // HardwarePropertiesManager CPU temperatures are generally restricted to privileged apps.
+            // Never substitute battery temperature for CPU temperature.
+            val temp = try {
+                val hw = context.getSystemService(Context.HARDWARE_PROPERTIES_SERVICE) as HardwarePropertiesManager
+                val values = hw.getDeviceTemperatures(HardwarePropertiesManager.DEVICE_TEMPERATURE_CPU, HardwarePropertiesManager.TEMPERATURE_CURRENT)
+                values.firstOrNull { it.isFinite() && it in 0f..120f }?.let { String.format(java.util.Locale.US, "%.0f°C", it) }
+            } catch (_: Exception) { null }
+            return "$freq · ${temp ?: "${cores}C"}"
         }
     }
 }

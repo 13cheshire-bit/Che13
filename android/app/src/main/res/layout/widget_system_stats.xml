@@ -23,20 +23,20 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:fontFamily="@font/led_dot_matrix"
-                android:letterSpacing="0.1"
+                android:letterSpacing="0"
                 android:text="CPU"
                 android:textColor="@color/widget_label_text"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/cpu_usage_text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/led_dot_matrix"
-                android:letterSpacing="0.1"
+                android:letterSpacing="0"
                 android:text="--"
                 android:textColor="#FF0000"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -66,20 +66,20 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:fontFamily="@font/led_dot_matrix"
-                android:letterSpacing="0.1"
+                android:letterSpacing="0"
                 android:text="RAM"
                 android:textColor="@color/widget_label_text"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/memory_usage_text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/led_dot_matrix"
-                android:letterSpacing="0.1"
+                android:letterSpacing="0"
                 android:text="--"
                 android:textColor="#00FF00"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -90,49 +90,6 @@
             android:layout_marginTop="2dp"
             android:scaleType="fitXY"
             android:contentDescription="Memory Graph" />
-    </LinearLayout>
-
-    <!-- Battery Level -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="4dp"
-        android:orientation="vertical">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:fontFamily="@font/led_dot_matrix"
-                android:letterSpacing="0.1"
-                android:text="BAT"
-                android:textColor="@color/widget_label_text"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/battery_level_text"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/led_dot_matrix"
-                android:letterSpacing="0.1"
-                android:text="--"
-                android:textColor="#0099FF"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <ImageView
-            android:id="@+id/battery_graph"
-            android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:layout_marginTop="2dp"
-            android:scaleType="fitXY"
-            android:contentDescription="Battery Graph" />
     </LinearLayout>
 
     <!-- Network Speed -->
@@ -151,20 +108,20 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:fontFamily="@font/led_dot_matrix"
-                android:letterSpacing="0.1"
+                android:letterSpacing="0"
                 android:text="NET"
                 android:textColor="@color/widget_label_text"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/network_speed_text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/led_dot_matrix"
-                android:letterSpacing="0.1"
+                android:letterSpacing="0"
                 android:text="--"
                 android:textColor="#0099FF"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
