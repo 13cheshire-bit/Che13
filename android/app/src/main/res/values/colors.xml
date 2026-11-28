@@ -1,7 +1,7 @@
 <resources>
     <!-- Widget colors - Light theme -->
     <color name="widget_background">#00000000</color>
-    <color name="widget_label_text">#000000</color>
+    <color name="widget_label_text">#FFFFFF</color>
     <color name="widget_graph_background">#00000000</color>
     <color name="widget_grid">#00000000</color>
 </resources>

@@ -61,7 +61,7 @@ class SystemStatsWidget : AppWidgetProvider() {
 
         private fun linePaint(hex: String) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor(hex)
-            strokeWidth = 4f
+            strokeWidth = 6f
             style = Paint.Style.STROKE
             strokeJoin = Paint.Join.ROUND
             strokeCap = Paint.Cap.ROUND
@@ -203,9 +203,7 @@ class SystemStatsWidget : AppWidgetProvider() {
         private fun drawGraph(id: String, dataPoints: List<Float>, scale: Float, linePaint: Paint, fillPaint: Paint, context: Context): Bitmap {
             val width = 240
             val height = 96
-            val bitmap = bitmapCache.getOrPut(id) {
-                Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-            }
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
 
             val currentThemeHash = context.resources.configuration.uiMode
@@ -215,7 +213,7 @@ class SystemStatsWidget : AppWidgetProvider() {
                 lastThemeHash = currentThemeHash
             }
 
-            canvas.drawColor(cachedGraphBgColor!!, android.graphics.PorterDuff.Mode.SRC)
+            bitmap.eraseColor(Color.TRANSPARENT)
 
             if (dataPoints.isEmpty()) return bitmap
 
@@ -229,9 +227,10 @@ class SystemStatsWidget : AppWidgetProvider() {
             val fillPath = Path()
             val stepX = width.toFloat() / (MAX_DATA_POINTS - 1).coerceAtLeast(1)
 
-            dataPoints.forEachIndexed { index, value ->
+            val points = if (dataPoints.size == 1) List(MAX_DATA_POINTS) { dataPoints.first() } else dataPoints
+            points.forEachIndexed { index, value ->
                 val x = stepX * index
-                val y = height - (height * (value / scale).coerceIn(0f, 1f))
+                val y = height - 4f - ((height - 8f) * (value / scale).coerceIn(0f, 1f))
 
                 if (index == 0) {
                     path.moveTo(x, y)
@@ -243,7 +242,7 @@ class SystemStatsWidget : AppWidgetProvider() {
                 }
             }
 
-            fillPath.lineTo(stepX * (dataPoints.size - 1), height.toFloat())
+            fillPath.lineTo(stepX * (points.size - 1), height.toFloat())
             fillPath.close()
 
             canvas.drawPath(fillPath, fillPaint)

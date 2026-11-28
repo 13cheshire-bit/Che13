@@ -26,7 +26,7 @@
                 android:letterSpacing="0.1"
                 android:text="CPU"
                 android:textColor="@color/widget_label_text"
-                android:textSize="10sp" />
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/cpu_usage_text"
@@ -36,7 +36,7 @@
                 android:letterSpacing="0.1"
                 android:text="--"
                 android:textColor="#FF0000"
-                android:textSize="10sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -69,7 +69,7 @@
                 android:letterSpacing="0.1"
                 android:text="RAM"
                 android:textColor="@color/widget_label_text"
-                android:textSize="10sp" />
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/memory_usage_text"
@@ -79,7 +79,7 @@
                 android:letterSpacing="0.1"
                 android:text="--"
                 android:textColor="#00FF00"
-                android:textSize="10sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -112,7 +112,7 @@
                 android:letterSpacing="0.1"
                 android:text="BAT"
                 android:textColor="@color/widget_label_text"
-                android:textSize="10sp" />
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/battery_level_text"
@@ -122,7 +122,7 @@
                 android:letterSpacing="0.1"
                 android:text="--"
                 android:textColor="#0099FF"
-                android:textSize="10sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -154,7 +154,7 @@
                 android:letterSpacing="0.1"
                 android:text="NET"
                 android:textColor="@color/widget_label_text"
-                android:textSize="10sp" />
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/network_speed_text"
@@ -164,7 +164,7 @@
                 android:letterSpacing="0.1"
                 android:text="--"
                 android:textColor="#0099FF"
-                android:textSize="10sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
